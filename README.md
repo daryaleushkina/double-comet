@@ -9,7 +9,7 @@ leaves at each endpoint, 2k + ℓ = n.
 **Known.** Computer search for n ≤ 20 (the authors of the conjecture); proof
 for n ≥ 200 (Cai, Chen, Zhang, arXiv:2610.02913).
 
-**Here.** Exhaustive search over all trees of orders 21-36, each compared
+**Here.** Exhaustive search over all trees of orders 21-37, each compared
 with the best balanced double comet of the same order. In all these orders the
 smallest gap is achieved only by balanced double comets.
 
@@ -44,13 +44,14 @@ order is consistent with OEIS A000055.
 | 34 | 823 779 631 721 | 1.022 | 2.825 |
 | 35 | 2 262 366 343 746 | 1.072 | 3.001 |
 | 36 | 6 226 306 037 178 | 1.174 | 2.956 |
+| 37 | 17 169 677 490 714 | 1.286 | 3.001 |
 
 The second best tree is always a balanced double comet as well (k ± 1). From
 order 23 on, the best tree that is not a double comet is always of the same
 form: a balanced double comet of order n − 1 with an extra pendant vertex
 attached next to the middle of the path.
 
-For orders 21-30 all trees were diagonalised; for orders 26-36 the code was
+For orders 21-30 all trees were diagonalised; for orders 26-37 the code was
 run with pruning (for orders 26-30 both ways, and they give exactly the same
 list of near-minimal trees).
 
@@ -93,7 +94,7 @@ trees. The code skips the eigenvalue computation if this lower bound is
 greater than 5·g_n (such trees are still counted; v is always the centroid, or
 both central vertices if there are two of them). The fraction of trees that
 are not skipped is much less than 1 % (it is 0.24 % for n = 26 and less than
-0.001 % for n = 36).
+0.001 % for n = 36, about 0.001 % for n = 37).
 
 *Sanity checks.*
 
@@ -124,4 +125,5 @@ Requirements: Python 3.10+, numpy, mpmath, networkx. Example:
     python3 enumerate_centroid.py 26 8 5
 
 The runtime on a laptop with 14 cores is about two minutes for n = 30 and
-about an hour and a half for n = 36.
+about an hour and a half for n = 36 and
+less than seven hours for n = 37.
