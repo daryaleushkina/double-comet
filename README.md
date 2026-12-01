@@ -9,20 +9,22 @@ leaves at each endpoint, 2k + ℓ = n.
 **Known.** Computer search for n ≤ 20 (the authors of the conjecture); proof
 for n ≥ 200 (Cai, Chen, Zhang, arXiv:2610.02913).
 
-**Here.** Every tree of each order from 21 to 36 has been enumerated and
-compared with the best balanced double comet of that order. For every one of
-these orders the minimum gap is attained only by a balanced double comet.
+**Here.** Exhaustive search over all trees of orders 21-36, each compared
+with the best balanced double comet of the same order. In all these orders the
+smallest gap is achieved only by balanced double comets.
 
 ## Status
 
-This is search code, not a proof. Eigenvalues are computed in double precision
-and, for the smallest gaps, in multiprecision (mpmath) without rigorous error
-bounds. The results have not been independently reviewed.
+These are computational results without rigorous guarantees. This is search
+code, not a proof: eigenvalues are computed in double precision, and for the
+smallest gaps in multiprecision (mpmath), without bounds on the numerical
+error. Nobody has reviewed the results independently yet.
 
 ## Results
 
-g_n is the smallest gap among balanced double comets of order n
-(`baseline.json`). The number of trees agrees with OEIS A000055 at every order.
+The data for balanced double comets is in `baseline.json`; the smallest gap
+among them at order n is denoted by g_n. The total number of trees of each
+order is consistent with OEIS A000055.
 
 | n | trees | 2nd smallest gap / g_n | best non-comet / g_n |
 | --- | --- | --- | --- |
@@ -43,45 +45,67 @@ g_n is the smallest gap among balanced double comets of order n
 | 35 | 2 262 366 343 746 | 1.072 | 3.001 |
 | 36 | 6 226 306 037 178 | 1.174 | 2.956 |
 
-The second smallest gap always belongs to another balanced double comet
-(k ± 1). From n = 23 on, the best tree that is not a double comet has the same
-shape at every order: a balanced double comet of order n − 1 with one pendant
-vertex attached next to the middle of the path.
+The second best tree is always a balanced double comet as well (k ± 1). From
+order 23 on, the best tree that is not a double comet is always of the same
+form: a balanced double comet of order n − 1 with an extra pendant vertex
+attached next to the middle of the path.
 
-Orders 21–30 were run with every tree diagonalised; orders 26–36 with the
-pruning described below (26–30 both ways, with identical lists of near-minimal
-trees).
+For orders 21-30 all trees were diagonalised; for orders 26-36 the code was
+run with pruning (for orders 26-30 both ways, and they give exactly the same
+list of near-minimal trees).
 
-Targeted sweeps beyond the exhaustive range found nothing below g_n either:
-unbalanced double brooms for n ≤ 199, balanced comets with 1–3 extra vertices
-attached anywhere (n ≤ 199, 90, 45), and mirror-symmetric trees whose halves
-are comet halves with one extra vertex (n ≤ 199).
+In a targeted search over special families of trees I did not find anything
+better than balanced double comets either:
+
+- unbalanced double brooms (up to order 199);
+- balanced comets with 1-3 extra vertices attached in arbitrary places (up to
+  order 199, 90, 45);
+- trees with mirror symmetry such that both halves are halves of comets with
+  one extra vertex (up to order 199).
 
 ## Method
 
-`enumerate_centroid.py` builds every free tree exactly once from its
-centroid: a root with a multiset of rooted branches of at most (n − 1)/2
-vertices, or, for even n, two rooted trees of n/2 vertices joined at their
-roots. The work splits into independent jobs and is resumable.
+The code for exhaustive search, `enumerate_centroid.py`, enumerates trees
+(each exactly once) by first choosing the centroid of the tree and then
+choosing a multiset of rooted branches attached to it. All branches have at
+most (n − 1)/2 vertices. For even orders there is also the case when the
+centroid consists of two vertices, and then two rooted trees with n/2 vertices
+are joined at their roots. The code splits the task into independent subtasks
+and supports resuming.
 
-*Pruning.* For a vertex v of a tree T with branches B_i (the components of
-T − v, rooted at the neighbours of v), interlacing gives λ₂(T) ≤ max ρ(B_i).
-For any branch B and any unit vector x on it, with x₀ its entry at the root
-and q its Rayleigh quotient, the vector (t at v, x on B) shows
-λ₁(T) ≥ U(B) = (q + √(q² + 4x₀²))/2. Hence
+*Pruning.* The following simple observation allows to avoid computing the
+adjacency eigenvalues for most of the trees. Let T be a tree and v a vertex in
+it, and let B_i be the branches at v (in other words, the connected components
+of T − v, considered as rooted trees with roots in the neighbours of v). By
+interlacing, λ₂(T) ≤ max ρ(B_i). On the other hand, take any branch B and any
+unit vector x on B, with x₀ its entry at the root and q its Rayleigh quotient
+in B. The vector equal to t at v and to x on B has Rayleigh quotient
+(q + 2t·x₀)/(1 + t²) in T, and the maximum over t gives
 
-    gap(T) ≥ max U(B_i) − max ρ(B_i).
+    λ₁(T) ≥ U(B) = (q + √(q² + 4x₀²))/2.
 
-Both numbers are tabulated once per rooted tree. A tree whose bound exceeds
-5·g_n is counted but not diagonalised (v is the centroid; both centroids when
-there are two). Well under 1 % of the trees survive (0.24 % at n = 26, below
-0.001 % at n = 36).
+Therefore
 
-*Checks.* The total count is compared with A000055 (computed from the
-classical recurrences). `VERIFY=1` disables pruning and asserts that the bound
-never exceeds the computed gap (run for n = 8, 13, 16, 19–22). The pruned and
-unpruned runs give the same trees below 5·g_n for n = 20–22 and 26–30. The
-eight smallest gaps of every order are recomputed with `spectral.py`.
+    gap(T) = λ₁(T) − λ₂(T) ≥ max U(B_i) − max ρ(B_i),
+
+and the values U(B) and ρ(B) can be precomputed and stored for all rooted
+trees. The code skips the eigenvalue computation if this lower bound is
+greater than 5·g_n (such trees are still counted; v is always the centroid, or
+both central vertices if there are two of them). The fraction of trees that
+are not skipped is much less than 1 % (it is 0.24 % for n = 26 and less than
+0.001 % for n = 36).
+
+*Sanity checks.*
+
+- The total number of trees is compared with OEIS A000055 (calculated using
+  the classical recurrences).
+- Pruning can be turned off with the environment variable `VERIFY=1`; in this
+  mode the code also checks for every tree that the bound does not exceed the
+  computed gap (done for n = 8, 13, 16, 19-22).
+- The lists of trees with gap less than 5·g_n with and without pruning
+  coincide (checked for n = 20-22 and n = 26-30).
+- The smallest eight values of the gap in each order are recalculated with
+  separate code, `spectral.py`.
 
 ## Files
 
@@ -99,5 +123,5 @@ Requirements: Python 3.10+, numpy, mpmath, networkx. Example:
 
     python3 enumerate_centroid.py 26 8 5
 
-On a 14-core laptop n = 30 takes about two minutes and n = 36 about an hour
-and a half.
+The runtime on a laptop with 14 cores is about two minutes for n = 30 and
+about an hour and a half for n = 36.
